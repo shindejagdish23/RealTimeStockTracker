@@ -9,6 +9,7 @@ import SwiftUI
 
 struct FeedView: View {
     @EnvironmentObject var viewModel: StockViewModel
+    @EnvironmentObject var deepLinkHandler: DeepLinkHandler
     @State private var path = NavigationPath()
 
     var body: some View {
@@ -50,6 +51,13 @@ struct FeedView: View {
             }
             .navigationDestination(for: String.self) { symbol in
                 SymbolDetailView(symbol: symbol)
+            }
+        }
+        // Observe deep link changes and navigate
+        .onChange(of: deepLinkHandler.pendingDeepLink) { link in
+            if case .symbol(let symbol) = link {
+                path.append(symbol)
+                deepLinkHandler.consume()
             }
         }
     }
