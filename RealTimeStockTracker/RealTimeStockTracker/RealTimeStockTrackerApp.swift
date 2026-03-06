@@ -9,9 +9,12 @@ import SwiftUI
 
 @main
 struct RealTimeStockTrackerApp: App {
+    @StateObject private var viewModel = StockViewModel()
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            FeedView()
+                .environmentObject(viewModel)
         }
     }
 }
