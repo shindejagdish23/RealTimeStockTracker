@@ -6,17 +6,17 @@
 //
 
 import Foundation
-import Combine
 import SwiftUI
 
-final class StockSymbol: ObservableObject, Identifiable {
-    let id = UUID()
+struct StockSymbol: Identifiable {
+    let id: String
     let symbol: String
-    @Published var price: Double
-    @Published var previousPrice: Double
-    @Published var flashColor: Color?
+    var price: Double
+    var previousPrice: Double
+    var flashColor: Color?
 
     init(symbol: String, price: Double, previousPrice: Double) {
+        self.id = symbol
         self.symbol = symbol
         self.price = price
         self.previousPrice = previousPrice

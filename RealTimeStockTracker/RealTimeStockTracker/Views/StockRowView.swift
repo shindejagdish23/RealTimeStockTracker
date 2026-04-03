@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct StockRowView: View {
-    @ObservedObject var stock: StockSymbol
+    let stock: StockSymbol
     var rank: Int = 0
 
     var body: some View {

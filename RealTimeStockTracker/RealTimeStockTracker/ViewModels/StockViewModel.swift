@@ -18,6 +18,7 @@ final class StockViewModel: ObservableObject {
     private let webSocketService: WebSocketService
     private var cancellables = Set<AnyCancellable>()
     private var sendTimer: Timer?
+    private var stockIndexBySymbol: [String: Int] = [:]
 
     private let symbols = [
         "AAPL", "GOOG", "TSLA", "AMZN", "MSFT",
@@ -41,6 +42,8 @@ final class StockViewModel: ObservableObject {
             StockSymbol(symbol: $0, price: randomPrice(), previousPrice: randomPrice())
         }
         .sorted { $0.price > $1.price }
+
+        rebuildStockIndex()
     }
 
     private func bindWebSocket() {
@@ -74,7 +77,9 @@ final class StockViewModel: ObservableObject {
         sendTimer?.invalidate()
         sendTimer = nil
         webSocketService.disconnect()
-        stocks.forEach { $0.flashColor = nil }
+        for index in stocks.indices {
+            stocks[index].flashColor = nil
+        }
     }
 
     func toggleFeed() {
@@ -96,16 +101,46 @@ final class StockViewModel: ObservableObject {
     // MARK: - Apply Update
 
     private func applyUpdate(_ update: PriceUpdate) {
-        guard let stock = stocks.first(where: { $0.symbol == update.symbol }) else { return }
-        stock.previousPrice = stock.price
-        stock.price = update.price
-        stock.flashColor = stock.isUp ? .green : .red
+        guard let stockIndex = index(for: update.symbol) else { return }
+
+        updatePrice(at: stockIndex, newPrice: update.price)
+        highlightChange(at: stockIndex)
+        sortStocksByPrice()
+    }
+
+    private func updatePrice(at index: Int, newPrice: Double) {
+        stocks[index].previousPrice = stocks[index].price
+        stocks[index].price = newPrice
+    }
+
+    private func highlightChange(at index: Int) {
+        stocks[index].flashColor = stocks[index].isUp ? .green : .red
+        clearHighlight(for: stocks[index].symbol)
+    }
+
+    private func clearHighlight(for symbol: String) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            guard let index = self.index(for: symbol) else { return }
+
             withAnimation(.easeOut(duration: 0.3)) {
-                stock.flashColor = nil
+                self.stocks[index].flashColor = nil
             }
         }
+    }
+
+    private func sortStocksByPrice() {
         stocks.sort { $0.price > $1.price }
+        rebuildStockIndex()
+    }
+
+    private func rebuildStockIndex() {
+        stockIndexBySymbol = Dictionary(
+            uniqueKeysWithValues: stocks.enumerated().map { ($0.element.symbol, $0.offset) }
+        )
+    }
+
+    private func index(for symbol: String) -> Int? {
+        stockIndexBySymbol[symbol]
     }
     
     
@@ -119,6 +154,7 @@ final class StockViewModel: ObservableObject {
     }
 
     func stock(for symbol: String) -> StockSymbol? {
-        stocks.first { $0.symbol == symbol }
+        guard let index = index(for: symbol) else { return nil }
+        return stocks[index]
     }
 }
